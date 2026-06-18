@@ -19,6 +19,7 @@ namespace TaskManager.Services
             _configuration = configuration;
         }
 
+        // hash the password before saving - plain text is never stored
         public async Task<int> RegisterAsync(RegisterRequest request)
         {
             if (string.IsNullOrWhiteSpace(request.Email))
@@ -43,6 +44,7 @@ namespace TaskManager.Services
             return await _userRepository.CreateAsync(user);
         }
 
+        // verify hash, then issue a token - same response whether email or password is wrong
         public async Task<AuthResult?> LoginAsync(LoginRequest request)
         {
             User? user = await _userRepository.GetByEmailAsync(request.Email);
@@ -55,6 +57,7 @@ namespace TaskManager.Services
             return new AuthResult { Token = token, Role = user.Role, UserId = user.Id };
         }
 
+        // claims (id/email/role) + HMAC-SHA256 signature, expires in 8 hours
         private string GenerateJwtToken(User user)
         {
             string secret = _configuration["Jwt:Secret"]!;

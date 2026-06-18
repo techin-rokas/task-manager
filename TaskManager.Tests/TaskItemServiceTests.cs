@@ -10,6 +10,7 @@ namespace TaskManager.Tests
         [Fact]
         public async Task CreateAsync_WithEmptyTitle_ThrowsArgumentException()
         {
+            // repositories are mocked - no real database involved
             Mock<ITaskItemRepository> taskRepository = new();
             Mock<IUserRepository> userRepository = new();
             TaskItemService service = new(taskRepository.Object, userRepository.Object);
@@ -22,9 +23,9 @@ namespace TaskManager.Tests
                 Status = "Todo"
             };
 
-            await Assert.ThrowsAsync<ArgumentException>(() => service.CreateAsync(request, userId: 1));
+            await Assert.ThrowsAsync<ArgumentException>(() => service.CreateAsync(request, userId: 1)); // validation runs
 
-            taskRepository.Verify(r => r.CreateAsync(It.IsAny<TaskItem>()), Times.Never);
+            taskRepository.Verify(r => r.CreateAsync(It.IsAny<TaskItem>()), Times.Never); // never reaches "the DB"
         }
     }
 }

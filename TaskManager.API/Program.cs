@@ -14,17 +14,17 @@ string connectionString = builder.Configuration.GetConnectionString("DefaultConn
 builder.Services.AddDbContext<TaskDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-// --- Repositories ---
+// --- Repositories --- (interface -> implementation)
 builder.Services.AddScoped<ITaskItemRepository, TaskItemRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 
-// --- Services ---
+// --- Services --- (interface -> implementation)
 builder.Services.AddScoped<ITaskItemService, TaskItemService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
-// --- JWT Authentication ---
+// --- JWT Authentication --- (validates signature, expiry, issuer/audience)
 string jwtSecret = builder.Configuration["Jwt:Secret"]!;
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -41,6 +41,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+// enables [Authorize(Roles = "...")] checks on controllers
 builder.Services.AddAuthorization();
 
 // --- Controllers ---
@@ -76,7 +77,7 @@ builder.Services.AddSwaggerGen(options =>
 
 WebApplication app = builder.Build();
 
-// --- Seed admin user ---
+// --- Seed admin user --- (creates the first Admin account automatically on startup)
 using (IServiceScope scope = app.Services.CreateScope())
 {
     TaskDbContext db = scope.ServiceProvider.GetRequiredService<TaskDbContext>();
@@ -99,6 +100,7 @@ using (IServiceScope scope = app.Services.CreateScope())
 app.UseSwagger();
 app.UseSwaggerUI();
 
+// checks JWT + [Authorize] on every request before it reaches a controller
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -14,6 +14,7 @@ namespace TaskManager.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // foreign keys only - related data stays in its own table, never duplicated
             modelBuilder.Entity<TaskItem>()
                 .HasOne(t => t.Category)
                 .WithMany(c => c.Tasks)
@@ -33,6 +34,7 @@ namespace TaskManager.Data
                 .HasIndex(u => u.Email)
                 .IsUnique();
 
+            // if the referenced task gets deleted, auto-clear the reference instead of failing
             modelBuilder.Entity<User>()
                 .HasOne(u => u.LastTask)
                 .WithMany()

@@ -10,6 +10,7 @@ namespace TaskManager.Entities
         public string Status { get; set; } = "Todo";
         public DateTime UpdatedAt { get; set; }
 
+        // id only, not the category/project name - keeps the table normalized
         public int CategoryId { get; set; }
         public Category Category { get; set; } = null!;
 

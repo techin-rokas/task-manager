@@ -4,6 +4,7 @@ using TaskManager.Entities;
 
 namespace TaskManager.Repositories
 {
+    // EF Core / SQL only - no business rules here
     public class TaskItemRepository : ITaskItemRepository
     {
         private readonly TaskDbContext _context;

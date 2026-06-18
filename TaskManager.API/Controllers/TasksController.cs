@@ -7,9 +7,10 @@ namespace TaskManager.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize]
+    [Authorize] // any authenticated user; Roles="Admin" below restricts further
     public class TasksController : ControllerBase
     {
+        // depends on the interface, not the concrete class
         private readonly ITaskItemService _taskService;
         public TasksController(ITaskItemService taskService) { _taskService = taskService; }
 
@@ -61,21 +62,24 @@ namespace TaskManager.API.Controllers
 
         // ── User endpoints ───────────────────────────────────────────────────
 
+        // CREATE
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateTaskItemRequest request)
         {
             try
             {
                 int id = await _taskService.CreateAsync(request, CurrentUserId);
-                return CreatedAtAction(nameof(GetById), new { id }, new { id });
+                return CreatedAtAction(nameof(GetById), new { id }, new { id }); // 201
             }
-            catch (ArgumentException ex) { return BadRequest(ex.Message); }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); } // 400
         }
 
+        // READ
         [HttpGet("my")]
         public async Task<IActionResult> GetMy()
             => Ok(await _taskService.GetByUserIdAsync(CurrentUserId));
 
+        // READ
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -88,30 +92,33 @@ namespace TaskManager.API.Controllers
             catch (UnauthorizedAccessException ex) { return StatusCode(StatusCodes.Status403Forbidden, ex.Message); }
         }
 
+        // UPDATE
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] CreateTaskItemRequest request)
         {
             try
             {
                 await _taskService.UpdateAsync(id, request, CurrentUserId);
-                return NoContent();
+                return NoContent(); // 204
             }
-            catch (ArgumentException ex) { return BadRequest(ex.Message); }
-            catch (UnauthorizedAccessException ex) { return StatusCode(StatusCodes.Status403Forbidden, ex.Message); }
+            catch (ArgumentException ex) { return BadRequest(ex.Message); } // 400
+            catch (UnauthorizedAccessException ex) { return StatusCode(StatusCodes.Status403Forbidden, ex.Message); } // 403
         }
 
+        // DELETE
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
             try
             {
                 await _taskService.DeleteAsync(id, CurrentUserId, User.IsInRole("Admin"));
-                return NoContent();
+                return NoContent(); // 204
             }
-            catch (ArgumentException ex) { return NotFound(ex.Message); }
-            catch (UnauthorizedAccessException ex) { return StatusCode(StatusCodes.Status403Forbidden, ex.Message); }
+            catch (ArgumentException ex) { return NotFound(ex.Message); } // 404
+            catch (UnauthorizedAccessException ex) { return StatusCode(StatusCodes.Status403Forbidden, ex.Message); } // 403
         }
 
+        // own last created/updated task, read from User.LastTaskId
         [HttpGet("last")]
         public async Task<IActionResult> GetLast()
         {

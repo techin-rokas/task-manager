@@ -23,6 +23,7 @@ namespace TaskManager.Services
         {
             TaskItem? task = await _taskRepository.GetByIdAsync(id);
             if (task == null) return null;
+            // Admin bypasses the ownership check; a regular user can only see their own task
             if (isAdmin == false && task.UserId != requestingUserId)
                 throw new UnauthorizedAccessException("You can only view your own tasks.");
             return ToDto(task);
@@ -34,6 +35,7 @@ namespace TaskManager.Services
         public async Task<List<TaskItemDto>> GetByUserEmailAsync(string email)
             => (await _taskRepository.GetByUserEmailAsync(email)).Select(ToDto).ToList();
 
+        // reads the stored reference (User.LastTaskId), not a derived query
         public async Task<TaskItemDto?> GetLastByUserIdAsync(int userId)
         {
             User? user = await _userRepository.GetByIdAsync(userId);
@@ -50,6 +52,7 @@ namespace TaskManager.Services
             return task == null ? null : ToDto(task);
         }
 
+        // business rules live here, not in the controller or repository
         public async Task<int> CreateAsync(CreateTaskItemRequest request, int userId)
         {
             if (string.IsNullOrWhiteSpace(request.Title))
@@ -73,7 +76,7 @@ namespace TaskManager.Services
             };
 
             int taskId = await _taskRepository.CreateAsync(task);
-            await SetLastTaskIdAsync(userId, taskId);
+            await SetLastTaskIdAsync(userId, taskId); // save as the user's last task
             return taskId;
         }
 
@@ -101,7 +104,7 @@ namespace TaskManager.Services
             task.UpdatedAt = DateTime.Now;
 
             await _taskRepository.UpdateAsync(task);
-            await SetLastTaskIdAsync(userId, task.Id);
+            await SetLastTaskIdAsync(userId, task.Id); // updated task becomes the new "last task"
         }
 
         public async Task DeleteAsync(int id, int requestingUserId, bool isAdmin)
@@ -109,11 +112,13 @@ namespace TaskManager.Services
             TaskItem? task = await _taskRepository.GetByIdAsync(id);
             if (task == null)
                 throw new ArgumentException("Task not found.");
+            // Admin can delete any task, not just their own
             if (isAdmin == false && task.UserId != requestingUserId)
                 throw new UnauthorizedAccessException("You can only delete your own tasks.");
             await _taskRepository.DeleteAsync(id);
         }
 
+        // clears the reference only - does not delete the task itself
         public async Task ResetLastByUserIdAsync(int userId)
         {
             User? user = await _userRepository.GetByIdAsync(userId);
